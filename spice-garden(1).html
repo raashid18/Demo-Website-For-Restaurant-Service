@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, viewport-fit=cover">
+<title>The Spice Garden — Digital Menu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --green-950:#0E2016;
+    --green-900:#132C1E;
+    --green-800:#1E4230;
+    --green-700:#2B5940;
+    --green-600:#3B7154;
+    --gold:#C9A036;
+    --gold-light:#E8CD86;
+    --gold-dark:#9C7A22;
+    --cream:#FBF6EC;
+    --cream-dark:#F1E8D4;
+    --cream-line:#E4D7B8;
+    --brown:#3A2A1C;
+    --brown-soft:#6B5A45;
+    --red:#A8382C;
+    --white:#FFFFFF;
+    --shadow-soft: 0 6px 20px rgba(19,44,30,0.10);
+    --shadow-card: 0 10px 28px rgba(19,44,30,0.14);
+    --radius-lg: 22px;
+    --radius-md: 16px;
+    --radius-sm: 10px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background: var(--cream-dark);
+    color:var(--brown);
+    min-height:100vh;
+    background-image:
+      radial-gradient(circle at 15% 8%, rgba(30,66,48,0.06) 0%, transparent 40%),
+      radial-gradient(circle at 85% 92%, rgba(201,160,54,0.08) 0%, transparent 40%);
+  }
+  h1,h2,h3,.display{ font-family:'Fraunces', serif; }
+  button{font-family:inherit; cursor:pointer;}
+  .app-outer{
+    min-height:100vh;
+    display:flex; align-items:flex-start; justify-content:center;
+    padding: 28px 12px;
+  }
+  #phone{
+    width:100%; max-width:420px;
+    background:var(--cream);
+    border-radius: 34px;
+    box-shadow: var(--shadow-card), 0 0 0 10px rgba(19,44,30,0.04);
+    overflow:hidden;
+    position:relative;
+    min-height: 860px;
+    display:flex; flex-direction:column;
+  }
+  @media (min-width:520px){
+    #phone{ border: 1px solid var(--cream-line); }
+  }
+  #topheader{
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 14px 18px;
+    background:var(--green-900);
+    color:var(--cream);
+    position:relative; z-index:5;
+  }
+  #topheader .brandmark{ display:flex; align-items:center; gap:9px; }
+  #topheader .brandmark .logo-dot{
+    width:30px;height:30px;border-radius:50%;
+    background: linear-gradient(145deg, var(--gold-light), var(--gold-dark));
+    display:flex;align-items:center;justify-content:center;
+    font-size:15px;
+  }
+  #topheader .brandmark .brandtext{ line-height:1.05; }
+  #topheader .brandmark .brandtext .name{ font-family:'Fraunces',serif; font-weight:700; font-size:15.5px; letter-spacing:0.3px;}
+  #topheader .brandmark .brandtext .sub{ font-size:8.5px; letter-spacing:2px; color:var(--gold-light); text-transform:uppercase;}
+  #topheader .icons{ display:flex; align-items:center; gap:14px; }
+  #topheader .icon-btn{ background:none; border:none; color:var(--cream); position:relative; padding:4px; display:flex;}
+  #topheader .cart-badge{
+    position:absolute; top:-4px; right:-6px; background:var(--gold); color:var(--green-950);
+    font-size:10px; font-weight:800; border-radius:50%; width:17px; height:17px;
+    display:flex;align-items:center;justify-content:center; transition: transform .25s;
+  }
+  #topheader .table-chip{
+    font-size:10.5px; background:rgba(255,255,255,0.1); border:1px solid rgba(232,205,134,0.4);
+    color:var(--gold-light); padding:3px 9px; border-radius:20px; letter-spacing:.4px;
+  }
+  .toran-strip{
+    height:22px;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="34" viewBox="0 0 60 34"><line x1="0" y1="3" x2="60" y2="3" stroke="%23C9A036" stroke-width="1.4"/><path d="M10 3 C6 11 8 19 12 23 C16 19 18 11 14 3 Z" fill="%23C9A036"/><path d="M40 3 C36 11 38 19 42 23 C46 19 48 11 44 3 Z" fill="%23C9A036"/><circle cx="10" cy="3" r="1.6" fill="%23C9A036"/><circle cx="40" cy="3" r="1.6" fill="%23C9A036"/></svg>');
+    background-repeat:repeat-x; background-size:60px 34px; background-position:center top;
+    opacity:0.85;
+  }
+  .toran-strip.on-dark{ opacity:1; }
+  #screen{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; position:relative; padding-bottom: 18px;}
+  #screen::-webkit-scrollbar{ width:0; }
+  .screen-anim{ animation: fadein .32s ease; }
+  @keyframes fadein{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+  .container-pad{ padding: 20px 20px 10px; }
+  .eyebrow{ font-size:11px; letter-spacing:2.4px; text-transform:uppercase; color:var(--gold-dark); font-weight:700; margin-bottom:6px; }
+  .btn{
+    border:none; border-radius: 14px; padding:15px 20px; font-weight:700; font-size:14.5px;
+    letter-spacing:0.4px; display:flex; align-items:center; justify-content:center; gap:8px;
+    transition: transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  }
+  .btn:active{ transform: scale(0.97); }
+  .btn-primary{ background: linear-gradient(180deg, var(--green-700), var(--green-800)); color:var(--cream); box-shadow:0 8px 18px rgba(30,66,48,0.28);}
+  .btn-primary:hover{ box-shadow:0 10px 22px rgba(30,66,48,0.36); }
+  .btn-gold{ background: linear-gradient(180deg, var(--gold-light), var(--gold)); color:var(--green-950); box-shadow:0 8px 18px rgba(201,160,54,0.35);}
+  .btn-outline{ background:transparent; border:1.5px solid var(--green-700); color:var(--green-800); }
+  .btn-ghost{ background:transparent; color:var(--brown-soft); font-weight:600; }
+  .btn-wa{ background:#25D366; color:#fff; box-shadow:0 8px 18px rgba(37,211,102,0.35); }
+  .btn-block{ width:100%; }
+  .card{ background:var(--white); border-radius: var(--radius-md); box-shadow: var(--shadow-soft); }
+  .icon-badge{
+    width:52px;height:52px;border-radius:50%;
+    background: radial-gradient(circle at 30% 25%, var(--green-700), var(--green-900));
+    display:flex;align-items:center;justify-content:center; font-size:24px;
+    border: 2px solid var(--gold);
+    flex-shrink:0;
+  }
+  .veg-dot{ width:13px; height:13px; border:1.5px solid #2E7D32; border-radius:3px; display:inline-flex; align-items:center; justify-content:center; }
+  .veg-dot::after{ content:''; width:6px; height:6px; border-radius:50%; background:#2E7D32; }
+  .nonveg-dot{ width:13px; height:13px; border:1.5px solid var(--red); border-radius:3px; display:inline-flex; align-items:center; justify-content:center; }
+  .nonveg-dot::after{ content:''; width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-bottom:7px solid var(--red); }
+  #bottomnav{
+    display:flex; border-top:1px solid var(--cream-line); background:var(--cream);
+    padding: 8px 6px calc(10px + env(safe-area-inset-bottom));
+  }
+  #bottomnav button{
+    flex:1; background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:3px;
+    font-size:10.5px; font-weight:700; color:var(--brown-soft); padding:6px 0; position:relative;
+  }
+  #bottomnav button.active{ color:var(--green-800); }
+  #bottomnav button .nav-cart-badge{
+    position:absolute; top:-2px; right:calc(50% - 20px); background:var(--red); color:#fff; font-size:9px;
+    width:15px; height:15px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:800;
+  }
+  .toast{
+    position:absolute; left:50%; bottom:90px; transform:translateX(-50%) translateY(20px);
+    background:var(--green-950); color:var(--cream); padding:11px 20px; border-radius:30px;
+    font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.25); opacity:0; pointer-events:none; z-index:50;
+    transition: opacity .28s ease, transform .28s ease;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .modal-overlay{
+    position:absolute; inset:0; background:rgba(14,32,22,0.55); z-index:40;
+    display:flex; align-items:flex-end; justify-content:center;
+    animation: fadeoverlay .2s ease;
+  }
+  @keyframes fadeoverlay{ from{opacity:0;} to{opacity:1;} }
+  .sheet{
+    width:100%; background:var(--cream); border-radius: 26px 26px 0 0; max-height:88%;
+    overflow-y:auto; animation: sheetup .3s cubic-bezier(.22,.9,.34,1);
+    box-shadow: 0 -10px 30px rgba(0,0,0,0.2);
+  }
+  @keyframes sheetup{ from{ transform:translateY(100%);} to{ transform:translateY(0);} }
+  .sheet-handle{ width:40px; height:4px; background:var(--cream-line); border-radius:4px; margin:10px auto 0; }
+  input[type="text"], input[type="tel"], textarea{
+    width:100%; border:1.5px solid var(--cream-line); background:var(--white); border-radius:12px;
+    padding:13px 15px; font-size:14.5px; font-family:inherit; color:var(--brown); outline:none;
+    transition: border-color .15s ease;
+  }
+  input:focus, textarea:focus{ border-color:var(--gold); }
+  .qty-control{ display:flex; align-items:center; gap:0; border:1.5px solid var(--cream-line); border-radius:12px; overflow:hidden;}
+  .qty-control button{ background:var(--cream-dark); border:none; width:36px; height:36px; font-size:17px; font-weight:700; color:var(--green-800);}
+  .qty-control span{ width:34px; text-align:center; font-weight:700; font-size:14.5px;}
+  .food-emoji-badge{
+    width:64px;height:64px;border-radius:16px; flex-shrink:0;
+    display:flex;align-items:center;justify-content:center; font-size:28px;
+    background: linear-gradient(155deg, var(--green-700), var(--green-900));
+    border: 1.5px solid var(--gold);
+  }
+  .cat-card{
+    border-radius:18px; padding:16px; display:flex; flex-direction:column; gap:10px;
+    background:var(--white); box-shadow:var(--shadow-soft); position:relative; overflow:hidden;
+    border: 1px solid var(--cream-line);
+    transition: transform .15s ease;
+  }
+  .cat-card:active{ transform:scale(0.97); }
+  .demo-fab{
+    position:fixed; right:16px; bottom:16px; z-index:70;
+    background:var(--green-950); color:var(--gold-light); border:1px solid var(--gold);
+    border-radius:30px; padding:9px 15px; font-size:11px; font-weight:700; letter-spacing:0.5px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.3); display:flex; align-items:center; gap:6px;
+  }
+  .demo-panel{
+    position:fixed; right:16px; bottom:64px; z-index:70; width:250px;
+    background:var(--white); border-radius:16px; box-shadow:0 14px 34px rgba(0,0,0,0.28);
+    border:1px solid var(--cream-line); padding:14px; display:none;
+  }
+  .demo-panel.open{ display:block; }
+  .demo-panel h4{ margin:0 0 8px; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; color:var(--green-800); }
+  .demo-panel .row{ display:flex; gap:6px; margin-bottom:8px; }
+  .demo-panel input{ padding:8px 10px; font-size:13px; }
+  .demo-panel button.small{ font-size:11px; padding:9px 10px; border-radius:9px; }
+  .pill{ font-size:10.5px; font-weight:700; padding:3px 10px; border-radius:20px; }
+  @media print{
+    body *{ visibility:hidden; }
+    #print-card, #print-card *{ visibility:visible; }
+    #print-card{ position:absolute; top:0; left:0; width:100%; }
+    .demo-fab, .demo-panel, #bottomnav, #topheader{ display:none !important; }
+  }
+  ::selection{ background:var(--gold-light); }
+</style>
+</head>
+<body>
+
+<div class="app-outer">
+  <div id="phone">
+    <div id="topheader"></div>
+    <div class="toran-strip on-dark" id="toran-header" style="display:none;"></div>
+    <div id="screen"></div>
+    <div id="bottomnav"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <div id="modal-root"></div>
+</div>
+
+<button class="demo-fab" id="demoFab" onclick="toggleDemoPanel()">◆ Demo Mode</button>
+<div class="demo-panel" id="demoPanel">
+  <h4>Demo Controls</h4>
+  <div class="row">
+    <input type="text" id="demoTableInput" placeholder="Table #" value="12" style="flex:1;">
+    <button class="btn btn-outline small" onclick="demoSimulateScan()">Scan</button>
+  </div>
+  <div class="row">
+    <button class="btn btn-outline small btn-block" onclick="goScreen('qr')">QR Preview</button>
+  </div>
+  <div class="row">
+    <button class="btn btn-outline small btn-block" onclick="demoSampleOrder()">Load Sample Order</button>
+  </div>
+  <div class="row">
+    <button class="btn btn-outline small btn-block" onclick="refreshMenuNow()">🔄 Refresh Menu</button>
+  </div>
+  <div class="row" style="margin-bottom:0;">
+    <button class="btn btn-ghost small btn-block" style="border:1px solid #ddd;" onclick="resetDemo()">↺ Reset Demo</button>
+  </div>
+  <div style="font-size:10px; color:#999; margin-top:8px; text-align:center;" id="menuSyncStatus"></div>
+</div>
+
+<script>
+/* ---------------- DATA ---------------- */
+const RESTAURANT_WHATSAPP = "916206627813"; // configurable restaurant WhatsApp number (country code + number, no + or spaces)
+
+/* ---- LIVE MENU FROM GOOGLE SHEETS ----
+   1. Make a copy of the menu sheet template (see setup instructions).
+   2. Share it as "Anyone with the link can view".
+   3. Paste the Sheet ID (from its URL) below.
+   4. Columns required, in order: category | name | description | price | veg | icon
+      - veg column: write "veg" or "non-veg"
+      - icon column: any single emoji (optional — a default is used per category if left blank)
+   Leave MENU_SHEET_ID empty ("") to use the built-in sample menu below instead.
+*/
+const MENU_SHEET_ID = "1XQn-sI4Euc4tISC4Cqlv2b0weoc5L2X4QXW0L57SaMY"; // e.g. "1AbCDefGhIJkLmNoPQRsTuVWxyz1234567890abcd"
+const MENU_SHEET_GID = "0"; // the gid of the specific tab (visible in the sheet's URL after #gid=)
+
+const CATEGORY_ICON_DEFAULTS = [
+  {match:/starter|appetizer|snack/i, icon:'🥟'},
+  {match:/main|curr|course/i, icon:'🍛'},
+  {match:/fast\s*food|burger|pizza/i, icon:'🍔'},
+  {match:/beverage|drink|juice/i, icon:'🥤'},
+  {match:/dessert|sweet/i, icon:'🍮'},
+];
+function defaultIconFor(categoryName){
+  const hit = CATEGORY_ICON_DEFAULTS.find(c => c.match.test(categoryName));
+  return hit ? hit.icon : '🍽️';
+}
+function slugify(str){
+  return str.toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') || Math.random().toString(36).slice(2,8);
+}
+
+const DEFAULT_CATEGORIES = [
+  {id:'starters', name:'Starters', tag:'Delicious beginnings', icon:'🥟'},
+  {id:'main', name:'Main Course', tag:'Hearty & satisfying', icon:'🍛'},
+  {id:'fastfood', name:'Fast Food', tag:'Quick bites & more', icon:'🍔'},
+  {id:'beverages', name:'Beverages', tag:'Refreshing drinks', icon:'🥤'},
+  {id:'desserts', name:'Desserts', tag:'Sweet endings', icon:'🍮'},
+];
+const DEFAULT_ITEMS = {
+  starters: [
+    {id:'s1', name:'Veg Spring Rolls', desc:'Crispy rolls stuffed with fresh vegetables.', price:150, veg:true, icon:'🥟'},
+    {id:'s2', name:'Paneer Tikka', desc:'Cottage cheese marinated in spices and grilled.', price:220, veg:true, icon:'🧀'},
+    {id:'s3', name:'Chicken Wings', desc:'Spicy grilled chicken wings tossed in sauce.', price:200, veg:false, icon:'🍗'},
+    {id:'s4', name:'Garlic Bread', desc:'Toasted bread with garlic butter and herbs.', price:120, veg:true, icon:'🍞'},
+  ],
+  main: [
+    {id:'m1', name:'Paneer Butter Masala', desc:'Cottage cheese cooked in rich buttery tomato gravy.', price:220, veg:true, icon:'🧈'},
+    {id:'m2', name:'Kadai Paneer', desc:'Paneer tossed with peppers in a spiced kadai gravy.', price:230, veg:true, icon:'🌶️'},
+    {id:'m3', name:'Dal Makhani', desc:'Slow-cooked black lentils in a velvety, buttery finish.', price:180, veg:true, icon:'🍲'},
+    {id:'m4', name:'Chicken Curry', desc:'Classic home-style chicken simmered in onion-tomato masala.', price:250, veg:false, icon:'🍛'},
+    {id:'m5', name:'Chicken Biryani', desc:'Fragrant basmati rice layered with spiced chicken.', price:260, veg:false, icon:'🍚'},
+  ],
+  fastfood: [
+    {id:'f1', name:'Veg Burger', desc:'Crisp vegetable patty with fresh lettuce and sauces.', price:160, veg:true, icon:'🍔'},
+    {id:'f2', name:'Chicken Burger', desc:'Juicy grilled chicken patty with house sauce.', price:190, veg:false, icon:'🍔'},
+    {id:'f3', name:'Veg Pizza', desc:'Loaded with garden-fresh vegetables and cheese.', price:250, veg:true, icon:'🍕'},
+    {id:'f4', name:'Chicken Pizza', desc:'Topped with smoky grilled chicken and mozzarella.', price:290, veg:false, icon:'🍕'},
+  ],
+  beverages: [
+    {id:'b1', name:'Fresh Lime Soda', desc:'Zesty lime with soda, sweet or salted.', price:60, veg:true, icon:'🥤'},
+    {id:'b2', name:'Masala Chaas', desc:'Spiced buttermilk with curry leaf and cumin.', price:70, veg:true, icon:'🥛'},
+    {id:'b3', name:'Cold Coffee', desc:'Chilled coffee blended thick and creamy.', price:120, veg:true, icon:'☕'},
+    {id:'b4', name:'Mango Shake', desc:'Ripe mango blended with chilled milk.', price:140, veg:true, icon:'🥭'},
+  ],
+  desserts: [
+    {id:'d1', name:'Gulab Jamun', desc:'Soft milk dumplings soaked in rose-cardamom syrup.', price:90, veg:true, icon:'🍡'},
+    {id:'d2', name:'Gajar Halwa', desc:'Warm carrot pudding slow-cooked in milk and ghee.', price:120, veg:true, icon:'🥕'},
+    {id:'d3', name:'Brownie', desc:'Rich chocolate brownie, served warm.', price:150, veg:true, icon:'🍫'},
+    {id:'d4', name:'Ice Cream', desc:'Classic scoop, choice of seasonal flavours.', price:100, veg:true, icon:'🍨'},
+  ],
+};
+
+let CATEGORIES = DEFAULT_CATEGORIES;
+let ITEMS = DEFAULT_ITEMS;
+let menuSource = 'default'; // 'default' | 'sheet' | 'cache'
+let menuLastSynced = null;
+
+function findItem(id){ for(const c in ITEMS){ const f = (ITEMS[c]||[]).find(i=>i.id===id); if(f) return {...f, category:c}; } return null; }
+
+function buildSheetCsvUrl(){
+  if(!MENU_SHEET_ID) return null;
+  return `https://docs.google.com/spreadsheets/d/${MENU_SHEET_ID}/export?format=csv&gid=${MENU_SHEET_GID}`;
+}
+
+/* Parses rows of: category, name, description, price, veg, icon */
+function parseMenuRows(rows){
+  const cats = [];
+  const items = {};
+  const catIndex = {};
+  rows.forEach(row => {
+    const categoryName = (row.category || row.Category || '').trim();
+    const name = (row.name || row.Name || '').trim();
+    if(!categoryName || !name) return; // skip incomplete rows
+    const desc = (row.description || row.Description || '').trim();
+    const price = parseFloat(row.price || row.Price || '0') || 0;
+    const vegRaw = (row.veg || row.Veg || '').trim().toLowerCase();
+    const veg = !(vegRaw.includes('non'));
+    const icon = (row.icon || row.Icon || '').trim() || defaultIconFor(categoryName);
+
+    let catId = catIndex[categoryName.toLowerCase()];
+    if(!catId){
+      catId = slugify(categoryName);
+      catIndex[categoryName.toLowerCase()] = catId;
+      cats.push({id:catId, name:categoryName, tag:'', icon: defaultIconFor(categoryName)});
+      items[catId] = [];
+    }
+    items[catId].push({
+      id: slugify(categoryName) + '-' + slugify(name),
+      name, desc, price, veg, icon,
+    });
+  });
+  return {cats, items};
+}
+
+function applyMenuData(cats, items, source){
+  if(!cats.length) return false;
+  CATEGORIES = cats;
+  ITEMS = items;
+  menuSource = source;
+  return true;
+}
+
+async function loadLiveMenu(){
+  const url = buildSheetCsvUrl();
+  // Try cached copy first so the app is instant, then refresh in background.
+  try{
+    const cached = localStorage.getItem('sg_menu_cache');
+    if(cached){
+      const parsed = JSON.parse(cached);
+      if(parsed.cats && parsed.cats.length){
+        applyMenuData(parsed.cats, parsed.items, 'cache');
+        menuLastSynced = parsed.syncedAt || null;
+      }
+    }
+  }catch(e){}
+
+  if(!url) return; // no sheet configured — keep DEFAULT/cache
+
+  try{
+    const res = await fetch(url, {cache:'no-store'});
+    if(!res.ok) throw new Error('sheet fetch failed: ' + res.status);
+    const csvText = await res.text();
+    const parsed = Papa.parse(csvText, {header:true, skipEmptyLines:true});
+    const {cats, items} = parseMenuRows(parsed.data);
+    if(cats.length){
+      applyMenuData(cats, items, 'sheet');
+      menuLastSynced = new Date().toISOString();
+      localStorage.setItem('sg_menu_cache', JSON.stringify({cats, items, syncedAt: menuLastSynced}));
+    }
+  }catch(e){
+    console.warn('Live menu fetch failed, using fallback.', e);
+  }
+}
+
+async function refreshMenuNow(){
+  showToast('Refreshing menu…');
+  await loadLiveMenu();
+  render();
+  showToast(menuSource==='sheet' ? 'Menu updated ✓' : 'Using saved menu');
+}
+
+/* ---------------- STATE ---------------- */
+let state = {
+  screen: 'qr',
+  history: [],
+  table: null,
+  cart: [], // {itemId, qty, note}
+  currentCategory: null,
+  currentItem: null,
+  tableInputDraft: '',
+};
+
+function loadPersisted(){
+  try{
+    const t = localStorage.getItem('sg_table');
+    const c = localStorage.getItem('sg_cart');
+    if(t) state.table = t;
+    if(c) state.cart = JSON.parse(c);
+  }catch(e){}
+}
+function persist(){
+  try{
+    if(state.table) localStorage.setItem('sg_table', state.table);
+    localStorage.setItem('sg_cart', JSON.stringify(state.cart));
+  }catch(e){}
+}
+
+function cartCount(){ return state.cart.reduce((s,i)=>s+i.qty,0); }
+function cartSubtotal(){ return state.cart.reduce((s,i)=>{ const it=findItem(i.itemId); return s + (it?it.price*i.qty:0); },0); }
+function fmt(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
+
+/* ---------------- NAVIGATION ---------------- */
+function goScreen(name, push=true){
+  if(push && state.screen) state.history.push(state.screen);
+  state.screen = name;
+  render();
+  const scr = document.getElementById('screen');
+  if(scr) scr.scrollTop = 0;
+}
+function goBack(){
+  const prev = state.history.pop();
+  state.screen = prev || 'welcome';
+  render();
+}
+
+/* ---------------- TOAST ---------------- */
+let toastTimer=null;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 1800);
+}
+
+/* ---------------- DEMO PANEL ---------------- */
+function toggleDemoPanel(){
+  document.getElementById('demoPanel').classList.toggle('open');
+}
+function demoSimulateScan(){
+  const val = document.getElementById('demoTableInput').value.trim();
+  const url = new URL(window.location.href);
+  if(val) url.searchParams.set('table', val); else url.searchParams.delete('table');
+  window.history.replaceState({}, '', url);
+  document.getElementById('demoPanel').classList.remove('open');
+  detectTableFromUrl();
+  goScreen('welcome');
+}
+function demoSampleOrder(){
+  state.cart = [
+    {itemId:'m1', qty:1, note:''},
+    {itemId:'m5', qty:1, note:''},
+    {itemId:'b1', qty:1, note:''},
+  ];
+  if(!state.table) state.table = '12';
+  persist();
+  updateHeaderBadges();
+  showToast('Sample order loaded ✓');
+  document.getElementById('demoPanel').classList.remove('open');
+  goScreen('cart');
+}
+function resetDemo(){
+  state.cart = [];
+  state.table = null;
+  localStorage.removeItem('sg_table');
+  localStorage.removeItem('sg_cart');
+  const url = new URL(window.location.href);
+  url.searchParams.delete('table');
+  window.history.replaceState({}, '', url);
+  state.history = [];
+  document.getElementById('demoPanel').classList.remove('open');
+  goScreen('qr', false);
+}
+
+/* ---------------- TABLE DETECTION ---------------- */
+function detectTableFromUrl(){
+  const url = new URL(window.location.href);
+  const t = url.searchParams.get('table');
+  if(t){ state.table = t; persist(); }
+}
+function buildTableUrl(n){
+  const url = new URL(window.location.href);
+  url.search='';
+  return url.toString() + '?table=' + encodeURIComponent(n);
+}
+
+/* ---------------- HEADER / NAV ---------------- */
+function updateHeaderBadges(){
+  const badge = document.getElementById('cartCountBadge');
+  if(badge){ badge.textContent = cartCount(); badge.style.display = cartCount()>0 ? 'flex':'none'; }
+  const navBadge = document.getElementById('navCartBadge');
+  if(navBadge){ navBadge.textContent = cartCount(); navBadge.style.display = cartCount()>0 ? 'flex':'none'; }
+}
+
+function renderTopHeader(){
+  const el = document.getElementById('topheader');
+  const toran = document.getElementById('toran-header');
+  const bareScreens = ['qr'];
+  if(bareScreens.includes(state.screen)){
+    el.style.display='none'; toran.style.display='none';
+    return;
+  }
+  el.style.display='flex'; toran.style.display='block';
+  el.innerHTML = `
+    <div class="brandmark">
+      <div class="logo-dot">🌿</div>
+      <div class="brandtext">
+        <div class="name">THE SPICE GARDEN</div>
+        <div class="sub">Restaurant</div>
+      </div>
+    </div>
+    <div class="icons">
+      ${state.table ? `<span class="table-chip">Table ${state.table}</span>` : ''}
+      <button class="icon-btn" onclick="goScreen('cart')" aria-label="Cart">
+        🛒
+        <span class="cart-badge" id="cartCountBadge">${cartCount()}</span>
+      </button>
+    </div>
+  `;
+  updateHeaderBadges();
+}
+
+function renderBottomNav(){
+  const el = document.getElementById('bottomnav');
+  const hide = ['qr','item'];
+  if(hide.includes(state.screen)){ el.style.display='none'; return; }
+  el.style.display='flex';
+  const items = [
+    {key:'welcome', label:'Home', icon:'🏠'},
+    {key:'categories', label:'Menu', icon:'📖'},
+    {key:'cart', label:'Cart', icon:'🛒', badge:true},
+  ];
+  el.innerHTML = items.map(it => `
+    <button class="${state.screen===it.key || (it.key==='categories' && state.screen==='category') ?'active':''}" onclick="goScreen('${it.key}')">
+      <span style="font-size:17px;">${it.icon}</span>
+      <span>${it.label}</span>
+      ${it.badge ? `<span class="nav-cart-badge" id="navCartBadge" style="display:${cartCount()>0?'flex':'none'};">${cartCount()}</span>` : ''}
+    </button>
+  `).join('');
+}
+
+/* ---------------- SCREENS ---------------- */
+function updateMenuSyncStatus(){
+  const el = document.getElementById('menuSyncStatus');
+  if(!el) return;
+  if(menuSource === 'sheet') el.textContent = 'Live from Google Sheet ✓';
+  else if(menuSource === 'cache') el.textContent = 'Showing last synced menu (offline)';
+  else el.textContent = 'Using sample menu (no sheet connected)';
+}
+
+function render(){
+  renderTopHeader();
+  renderBottomNav();
+  updateMenuSyncStatus();
+  const scr = document.getElementById('screen');
+  scr.innerHTML = `<div class="screen-anim">${screenTemplates[state.screen] ? screenTemplates[state.screen]() : ''}</div>`;
+  afterRenderHooks[state.screen] && afterRenderHooks[state.screen]();
+  updateHeaderBadges();
+}
+
+const afterRenderHooks = {};
+
+const screenTemplates = {
+
+/* ---- 1. QR CODE / TABLE CARD ---- */
+qr: () => `
+  <div id="print-card" style="padding:26px 22px; background:linear-gradient(180deg, var(--green-950), var(--green-900)); color:var(--cream); min-height:100%; display:flex; flex-direction:column; align-items:center; text-align:center;">
+    <div class="toran-strip" style="width:100%; margin-bottom:18px;"></div>
+    <div class="icon-badge" style="width:64px;height:64px; font-size:30px; margin-bottom:10px;">🌿</div>
+    <div class="display" style="font-size:24px; font-weight:800; letter-spacing:1px;">THE SPICE GARDEN</div>
+    <div style="font-size:10.5px; letter-spacing:3px; color:var(--gold-light); margin:2px 0 18px;">RESTAURANT</div>
+    <div class="display" style="font-size:16px; font-weight:600; color:var(--gold-light);">Scan. Browse. Order.</div>
+    <div style="font-size:12.5px; color:#D8CFB8; margin:6px 0 22px;">Delicious food, right at your table.</div>
+
+    <div style="background:var(--cream); padding:16px; border-radius:20px; box-shadow:0 12px 30px rgba(0,0,0,0.3);">
+      <div id="qrcode-holder"></div>
+    </div>
+
+    <div style="margin-top:20px; background:rgba(255,255,255,0.06); border:1px solid var(--gold); border-radius:14px; padding:10px 26px;">
+      <div style="font-size:9.5px; letter-spacing:2px; color:var(--gold-light);">TABLE NO.</div>
+      <div class="display" style="font-size:26px; font-weight:800;">${state.table || '12'}</div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:26px; width:100%;">
+      ${['🌱 Fresh Ingredients','🧼 Hygienic Kitchen','❤️ Made With Love','⭐ Quality Service'].map(f=>`
+        <div style="font-size:11px; color:#E7DFC8; display:flex; flex-direction:column; align-items:center; gap:6px;">
+          <span style="font-size:18px;">${f.split(' ')[0]}</span>
+          <span>${f.split(' ').slice(1).join(' ')}</span>
+        </div>`).join('')}
+    </div>
+
+    <div style="margin-top:26px; font-size:12.5px; font-style:italic; color:var(--gold-light);">Thank you! Enjoy your meal.</div>
+
+    <button class="btn btn-gold btn-block" style="margin-top:26px;" onclick="detectTableFromUrl(); goScreen('welcome');">
+      📱 Simulate Customer Scan
+    </button>
+    <button class="btn btn-ghost" style="color:#D8CFB8; margin-top:6px;" onclick="window.print()">🖶 Print Table Card</button>
+  </div>
+`,
+
+/* ---- 2. WELCOME / LANDING ---- */
+welcome: () => `
+  <div>
+    <div style="padding:26px 20px 22px; background:linear-gradient(165deg, var(--green-900), var(--green-800)); color:var(--cream); position:relative; overflow:hidden;">
+      <div class="eyebrow" style="color:var(--gold-light);">Welcome</div>
+      <h1 class="display" style="font-size:32px; line-height:1.05; margin:0 0 8px; font-weight:800;">Good Food<br><span style="color:var(--gold-light);">Good Mood</span></h1>
+      <div style="font-size:13.5px; color:#DDD4BC; margin-bottom:20px;">Fresh ingredients, crafted with love.</div>
+      <button class="btn btn-gold" onclick="goScreen('categories')">EXPLORE MENU →</button>
+      <div style="position:absolute; right:-30px; bottom:-30px; font-size:120px; opacity:0.12;">🍛</div>
+    </div>
+
+    <div class="container-pad">
+      <div class="eyebrow">Our Categories</div>
+      <div style="display:flex; gap:12px; overflow-x:auto; padding:6px 2px 14px; margin:0 -4px;">
+        ${CATEGORIES.map(c => `
+          <button onclick="openCategory('${c.id}')" style="flex-shrink:0; width:78px; background:none; border:none; display:flex; flex-direction:column; align-items:center; gap:8px;">
+            <div class="icon-badge" style="width:58px;height:58px; font-size:26px;">${c.icon}</div>
+            <span style="font-size:11px; font-weight:700; color:var(--brown); text-align:center;">${c.name}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      <div class="card" style="padding:16px; display:flex; align-items:center; gap:14px; margin-top:8px;">
+        <div class="icon-badge" style="font-size:22px;">🍽️</div>
+        <div style="flex:1;">
+          <div style="font-weight:700; font-size:14px;">Dining at our restaurant?</div>
+          <div style="font-size:12px; color:var(--brown-soft);">Enter your table number to place the order.</div>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-block" style="margin-top:12px;" onclick="goScreen('table')">ENTER TABLE NUMBER</button>
+    </div>
+  </div>
+`,
+
+/* ---- 3. ENTER TABLE NUMBER ---- */
+table: () => `
+  <div class="container-pad" style="text-align:center; padding-top:26px;">
+    <button class="btn btn-ghost" style="float:left; padding:6px;" onclick="goBack()">← Back</button>
+    <div style="clear:both;"></div>
+    <div style="font-size:64px; margin:10px 0 6px;">🪑</div>
+    <h2 class="display" style="font-size:22px; margin:0 0 6px;">ENTER TABLE NUMBER</h2>
+    <div style="font-size:13px; color:var(--brown-soft); margin-bottom:22px;">Please enter your table number to continue.</div>
+
+    <div style="text-align:left; margin-bottom:8px; font-size:12px; font-weight:700; color:var(--brown-soft);">Enter Table Number</div>
+    <input type="text" inputmode="numeric" id="tableNumberInput" placeholder="e.g. 12" value="${state.table || ''}" style="text-align:center; font-size:18px; font-weight:700;">
+
+    <button class="btn btn-primary btn-block" style="margin-top:16px;" onclick="confirmTableNumber()">CONFIRM & CONTINUE</button>
+
+    <div style="margin-top:26px; padding-top:18px; border-top:1px solid var(--cream-line);">
+      <div style="font-weight:700; font-size:13px; margin-bottom:4px;">Why do we need this?</div>
+      <div style="font-size:12.5px; color:var(--brown-soft);">So we can deliver your order to the right table.</div>
+    </div>
+    <div class="card" style="margin-top:16px; padding:10px 14px; font-size:11.5px; color:var(--green-800); display:flex; align-items:center; gap:8px; justify-content:center;">
+      🛡️ Your order is safe with us.
+    </div>
+  </div>
+`,
+
+/* ---- 4. MENU CATEGORIES ---- */
+categories: () => `
+  <div class="container-pad">
+    <h2 class="display" style="font-size:22px; margin:6px 0 16px;">OUR CATEGORIES</h2>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+      ${CATEGORIES.map(c => `
+        <button class="cat-card" onclick="openCategory('${c.id}')" style="text-align:left;">
+          <div class="icon-badge">${c.icon}</div>
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">${c.name}</div>
+            <div style="font-size:11.5px; color:var(--brown-soft);">${c.tag}</div>
+          </div>
+        </button>
+      `).join('')}
+    </div>
+    <div class="card" style="margin-top:18px; padding:14px; display:flex; gap:12px; align-items:center;">
+      <div style="font-size:22px;">🎧</div>
+      <div>
+        <div style="font-weight:700; font-size:13px;">Can't find something?</div>
+        <div style="font-size:12px; color:var(--brown-soft);">Let us know, we're happy to help!</div>
+      </div>
+    </div>
+  </div>
+`,
+
+/* ---- 5. CATEGORY / FOOD ITEMS ---- */
+category: () => {
+  const cat = CATEGORIES.find(c=>c.id===state.currentCategory) || CATEGORIES[0];
+  const items = ITEMS[cat.id] || [];
+  return `
+    <div class="container-pad" style="padding-top:16px;">
+      <button class="btn btn-ghost" style="padding:4px 0 12px;" onclick="goScreen('categories')">← Back</button>
+      <h2 class="display" style="font-size:21px; margin:0 0 14px; text-transform:uppercase;">${cat.name}</h2>
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        ${items.map(it => `
+          <div class="card" style="padding:12px; display:flex; gap:12px;">
+            <button onclick="openItem('${it.id}')" style="border:none; background:none; padding:0;">
+              <div class="food-emoji-badge">${it.icon}</div>
+            </button>
+            <div style="flex:1; min-width:0;">
+              <button onclick="openItem('${it.id}')" style="border:none;background:none;padding:0;text-align:left;width:100%;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="font-weight:700; font-size:14px;">${it.name}</span>
+                  <span class="${it.veg?'veg-dot':'nonveg-dot'}"></span>
+                </div>
+                <div style="font-size:11.5px; color:var(--brown-soft); margin:3px 0 6px; line-height:1.35;">${it.desc}</div>
+                <div style="font-weight:800; font-size:13.5px; color:var(--green-800);">${fmt(it.price)}</div>
+              </button>
+            </div>
+            <button class="btn btn-outline" style="align-self:center; padding:8px 16px; font-size:12px;" onclick="quickAdd('${it.id}')">ADD</button>
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex; gap:18px; justify-content:center; margin-top:20px; font-size:11.5px; color:var(--brown-soft);">
+        <span style="display:flex; align-items:center; gap:5px;"><span class="veg-dot"></span> Veg</span>
+        <span style="display:flex; align-items:center; gap:5px;"><span class="nonveg-dot"></span> Non-Veg</span>
+      </div>
+    </div>
+  `;
+},
+
+/* ---- 7. CART ---- */
+cart: () => {
+  const items = state.cart.map(ci => ({...ci, item: findItem(ci.itemId)})).filter(x=>x.item);
+  const subtotal = cartSubtotal();
+  const tax = subtotal * 0.10;
+  const total = subtotal + tax;
+  if(items.length===0){
+    return `
+      <div class="container-pad" style="text-align:center; padding-top:60px;">
+        <div style="font-size:56px; margin-bottom:10px;">🛒</div>
+        <h2 class="display" style="font-size:19px; margin:0 0 6px;">Your cart is empty</h2>
+        <div style="font-size:13px; color:var(--brown-soft); margin-bottom:20px;">Add something delicious from the menu.</div>
+        <button class="btn btn-primary" onclick="goScreen('categories')">BROWSE MENU</button>
+      </div>
+    `;
+  }
+  return `
+    <div class="container-pad">
+      <h2 class="display" style="font-size:21px; margin:6px 0 16px;">YOUR CART</h2>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        ${items.map(ci => `
+          <div class="card" style="padding:12px; display:flex; gap:12px; align-items:center;">
+            <div class="food-emoji-badge" style="width:52px;height:52px; font-size:22px;">${ci.item.icon}</div>
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:700; font-size:13.5px;">${ci.item.name}</div>
+              <div style="font-size:12px; color:var(--brown-soft); margin:2px 0 8px;">${fmt(ci.item.price)}</div>
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <div class="qty-control">
+                  <button onclick="changeCartQty('${ci.itemId}', -1)">−</button>
+                  <span>${ci.qty}</span>
+                  <button onclick="changeCartQty('${ci.itemId}', 1)">+</button>
+                </div>
+                <button onclick="removeFromCart('${ci.itemId}')" style="border:none;background:none;color:var(--red);font-size:12px;font-weight:700;">Remove</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="card" style="margin-top:18px; padding:16px;">
+        <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--brown-soft); margin-bottom:6px;">
+          <span>Subtotal</span><span>${fmt(subtotal)}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--brown-soft); margin-bottom:10px;">
+          <span>Taxes & Charges (10%)</span><span>${fmt(tax)}</span>
+        </div>
+        <div style="border-top:1px dashed var(--cream-line); padding-top:10px; display:flex; justify-content:space-between; align-items:baseline;">
+          <span style="font-weight:700; font-size:14px;">Total</span>
+          <span class="display" style="font-weight:800; font-size:20px; color:var(--green-800);">${fmt(total)}</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12.5px; font-weight:700; color:var(--brown-soft);">TABLE NUMBER</span>
+        <span class="display" style="font-weight:800; font-size:16px; color:var(--green-800);">${state.table || '—'}</span>
+      </div>
+
+      <button class="btn btn-wa btn-block" style="margin-top:18px;" onclick="goToWhatsAppScreen()">📲 ORDER ON WHATSAPP</button>
+      <div style="display:flex; gap:10px; margin-top:10px;">
+        <button class="btn btn-outline" style="flex:1;" onclick="goScreen('categories')">Continue Shopping</button>
+        <button class="btn btn-ghost" style="flex:1; color:var(--red);" onclick="clearCart()">Clear Cart</button>
+      </div>
+    </div>
+  `;
+},
+
+/* ---- 8. ORDER ON WHATSAPP ---- */
+whatsapp: () => {
+  const items = state.cart.map(ci => ({...ci, item: findItem(ci.itemId)})).filter(x=>x.item);
+  const subtotal = cartSubtotal();
+  const tax = subtotal*0.10;
+  const total = subtotal + tax;
+  return `
+    <div class="container-pad" style="text-align:center;">
+      <button class="btn btn-ghost" style="float:left; padding:6px;" onclick="goScreen('cart')">← Back</button>
+      <div style="clear:both;"></div>
+      <h2 class="display" style="font-size:20px; margin:14px 0 4px;">ORDER ON WHATSAPP</h2>
+      <div style="font-size:52px; margin:14px 0 6px;">
+        <span style="display:inline-flex; width:74px; height:74px; border-radius:50%; background:#25D366; align-items:center; justify-content:center; color:#fff; font-size:34px;">✆</span>
+      </div>
+      <div style="font-weight:700; font-size:15px;">Your order is ready!</div>
+      <div style="font-size:12.5px; color:var(--brown-soft); margin:4px 0 18px;">Click the button below to send your order to us on WhatsApp.</div>
+
+      <button class="btn btn-wa btn-block" onclick="sendWhatsAppOrder()">SEND ORDER ON WHATSAPP</button>
+
+      <div class="card" style="margin-top:20px; padding:16px; text-align:left;">
+        <div class="eyebrow" style="margin-bottom:10px;">Your Order Summary</div>
+        ${items.map(ci => `
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px;">
+            <span>${ci.item.name} ×${ci.qty}</span>
+            <span style="font-weight:700;">${fmt(ci.item.price*ci.qty)}</span>
+          </div>
+        `).join('')}
+        <div style="border-top:1px dashed var(--cream-line); margin-top:6px; padding-top:10px; display:flex; justify-content:space-between;">
+          <span style="font-weight:700;">Total</span>
+          <span class="display" style="font-weight:800; color:var(--green-800);">${fmt(total)}</span>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12.5px; font-weight:700; color:var(--brown-soft);">TABLE NUMBER</span>
+        <span class="display" style="font-weight:800; font-size:16px; color:var(--green-800);">${state.table || '—'}</span>
+      </div>
+    </div>
+  `;
+},
+
+/* ---- 9. ORDER CONFIRMATION ---- */
+confirm: () => {
+  const total = state.lastOrderTotal ? state.lastOrderTotal : 0;
+  const time = state.lastOrderTime || '';
+  return `
+    <div class="container-pad" style="text-align:center; padding-top:40px;">
+      <div style="width:84px;height:84px;border-radius:50%; background:#2E7D32; display:flex; align-items:center; justify-content:center; margin:0 auto 18px; box-shadow:0 10px 26px rgba(46,125,50,0.35);">
+        <span style="color:#fff; font-size:42px;">✓</span>
+      </div>
+      <h2 class="display" style="font-size:22px; margin:0 0 6px;">ORDER CONFIRMED</h2>
+      <div style="font-size:13px; color:var(--brown-soft); margin-bottom:22px;">Your order has been sent successfully.</div>
+
+      <div class="card" style="padding:18px; text-align:left;">
+        <div class="eyebrow" style="margin-bottom:12px;">Order Details</div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:10px;">
+          <span style="color:var(--brown-soft);">Table Number</span>
+          <span style="font-weight:800;">${state.table || '—'}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:10px;">
+          <span style="color:var(--brown-soft);">Order Time</span>
+          <span style="font-weight:800;">${time}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px;">
+          <span style="color:var(--brown-soft);">Order Total</span>
+          <span class="display" style="font-weight:800; color:var(--green-800); font-size:17px;">${fmt(total)}</span>
+        </div>
+      </div>
+
+      <div style="font-size:12.5px; color:var(--brown-soft); margin:20px 0 22px;">We will notify our staff. Sit back and enjoy your meal!</div>
+      <button class="btn btn-primary btn-block" onclick="backToMenuFromConfirm()">BACK TO MENU</button>
+    </div>
+  `;
+},
+
+};
+
+/* ---------------- HOOKS ---------------- */
+afterRenderHooks.qr = () => {
+  const holder = document.getElementById('qrcode-holder');
+  if(holder && window.QRCode){
+    holder.innerHTML = '';
+    new QRCode(holder, {
+      text: buildTableUrl(state.table || '12'),
+      width: 168, height: 168,
+      colorDark: "#132C1E", colorLight: "#FBF6EC",
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  }
+};
+
+/* ---------------- ACTIONS ---------------- */
+function openCategory(id){ state.currentCategory = id; goScreen('category'); }
+
+let itemDraft = { id:null, qty:1, note:'' };
+function openItem(id){
+  itemDraft = { id, qty:1, note:'' };
+  renderItemModal();
+}
+function closeItemModal(){
+  const root = document.getElementById('modal-root');
+  root.innerHTML = '';
+}
+function renderItemModal(){
+  const it = findItem(itemDraft.id);
+  if(!it) return;
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `
+    <div class="modal-overlay" onclick="if(event.target===this) closeItemModal()">
+      <div class="sheet">
+        <div class="sheet-handle"></div>
+        <div style="padding:18px 20px 24px;">
+          <div style="display:flex; justify-content:flex-end;">
+            <button onclick="closeItemModal()" style="border:none;background:none;font-size:18px;color:var(--brown-soft);">✕</button>
+          </div>
+          <div style="display:flex; justify-content:center; margin-bottom:14px;">
+            <div class="food-emoji-badge" style="width:110px;height:110px;font-size:52px; border-radius:24px;">${it.icon}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; justify-content:center;">
+            <h2 class="display" style="font-size:20px; margin:0; text-align:center;">${it.name}</h2>
+            <span class="${it.veg?'veg-dot':'nonveg-dot'}"></span>
+          </div>
+          <div style="font-size:13px; color:var(--brown-soft); text-align:center; margin:8px 0 10px;">${it.desc}</div>
+          <div class="display" style="text-align:center; font-weight:800; font-size:20px; color:var(--green-800); margin-bottom:18px;">${fmt(it.price)}</div>
+
+          <div style="display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:18px;">
+            <div class="qty-control">
+              <button onclick="itemDraft.qty=Math.max(1,itemDraft.qty-1); renderItemModal();">−</button>
+              <span>${itemDraft.qty}</span>
+              <button onclick="itemDraft.qty=itemDraft.qty+1; renderItemModal();">+</button>
+            </div>
+          </div>
+
+          <div style="font-size:12px; font-weight:700; color:var(--brown-soft); margin-bottom:6px;">Add Special Instructions (Optional)</div>
+          <textarea id="itemNoteInput" rows="2" placeholder="No onion, less spicy, etc." oninput="itemDraft.note=this.value">${itemDraft.note}</textarea>
+
+          <button class="btn btn-primary btn-block" style="margin-top:16px;" onclick="confirmAddToCart()">ADD TO CART · ${fmt(it.price*itemDraft.qty)}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function confirmAddToCart(){
+  addToCart(itemDraft.id, itemDraft.qty, itemDraft.note);
+  closeItemModal();
+  showToast('Added to cart ✓');
+}
+function quickAdd(id){
+  addToCart(id, 1, '');
+  showToast('Added to cart ✓');
+}
+function addToCart(id, qty, note){
+  const existing = state.cart.find(c=>c.itemId===id && (note||'')===(c.note||''));
+  if(existing){ existing.qty += qty; }
+  else{ state.cart.push({itemId:id, qty, note}); }
+  persist();
+  updateHeaderBadges();
+  renderBottomNav();
+}
+function changeCartQty(id, delta){
+  const c = state.cart.find(c=>c.itemId===id);
+  if(!c) return;
+  c.qty += delta;
+  if(c.qty<=0){ state.cart = state.cart.filter(x=>x.itemId!==id); }
+  persist();
+  render();
+}
+function removeFromCart(id){
+  state.cart = state.cart.filter(c=>c.itemId!==id);
+  persist();
+  render();
+}
+function clearCart(){
+  state.cart = [];
+  persist();
+  render();
+}
+
+function confirmTableNumber(){
+  const val = document.getElementById('tableNumberInput').value.trim();
+  if(!val){ showToast('Please enter a table number'); return; }
+  state.table = val;
+  persist();
+  showToast('Table confirmed ✓');
+  goScreen('categories');
+}
+
+function goToWhatsAppScreen(){
+  if(!state.table){ goScreen('table'); return; }
+  goScreen('whatsapp');
+}
+
+function sendWhatsAppOrder(){
+  const items = state.cart.map(ci => ({...ci, item: findItem(ci.itemId)})).filter(x=>x.item);
+  const subtotal = cartSubtotal();
+  const tax = subtotal*0.10;
+  const total = subtotal + tax;
+  let msg = `Hello The Spice Garden,\n\nI would like to place an order.\n\nTable Number: ${state.table || '-'}\n\nOrder:\n`;
+  items.forEach((ci,idx)=>{
+    msg += `${idx+1}. ${ci.item.name} ×${ci.qty} — ${fmt(ci.item.price*ci.qty)}\n`;
+  });
+  msg += `\nTotal: ${fmt(total)}\n\nThank you.`;
+  const url = `https://wa.me/${RESTAURANT_WHATSAPP}?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+
+  state.lastOrderTotal = total;
+  state.lastOrderTime = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  goScreen('confirm');
+}
+
+function backToMenuFromConfirm(){
+  state.cart = [];
+  persist();
+  state.history = [];
+  goScreen('welcome', false);
+}
+
+/* ---------------- INIT ---------------- */
+async function init(){
+  loadPersisted();
+  detectTableFromUrl();
+  if(state.table){ state.screen = 'welcome'; }
+  await loadLiveMenu(); // uses cache instantly, refreshes from the sheet in the background if configured
+  render();
+}
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
