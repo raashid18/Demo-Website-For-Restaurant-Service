@@ -249,6 +249,7 @@
 <script>
 /* ---------------- DATA ---------------- */
 const RESTAURANT_WHATSAPP = "916206627813"; // configurable restaurant WhatsApp number (country code + number, no + or spaces)
+const GST_PERCENT = 5; // configurable GST rate for this restaurant — change to 5, 8, 10, 18 etc. as applicable
 
 /* ---- LIVE MENU FROM GOOGLE SHEETS ----
    1. Make a copy of the menu sheet template (see setup instructions).
@@ -436,6 +437,12 @@ function persist(){
 
 function cartCount(){ return state.cart.reduce((s,i)=>s+i.qty,0); }
 function cartSubtotal(){ return state.cart.reduce((s,i)=>{ const it=findItem(i.itemId); return s + (it?it.price*i.qty:0); },0); }
+function calcTotals(){
+  const subtotal = cartSubtotal();
+  const tax = subtotal * (GST_PERCENT/100);
+  const total = subtotal + tax;
+  return {subtotal, tax, total};
+}
 function fmt(n){ return '₹'+Math.round(n).toLocaleString('en-IN'); }
 
 /* ---------------- NAVIGATION ---------------- */
@@ -749,9 +756,7 @@ category: () => {
 /* ---- 7. CART ---- */
 cart: () => {
   const items = state.cart.map(ci => ({...ci, item: findItem(ci.itemId)})).filter(x=>x.item);
-  const subtotal = cartSubtotal();
-  const tax = subtotal * 0.10;
-  const total = subtotal + tax;
+  const {subtotal, tax, total} = calcTotals();
   if(items.length===0){
     return `
       <div class="container-pad" style="text-align:center; padding-top:60px;">
@@ -790,7 +795,7 @@ cart: () => {
           <span>Subtotal</span><span>${fmt(subtotal)}</span>
         </div>
         <div style="display:flex; justify-content:space-between; font-size:13px; color:var(--brown-soft); margin-bottom:10px;">
-          <span>Taxes & Charges (10%)</span><span>${fmt(tax)}</span>
+          <span>Taxes & GST (${GST_PERCENT}%)</span><span>${fmt(tax)}</span>
         </div>
         <div style="border-top:1px dashed var(--cream-line); padding-top:10px; display:flex; justify-content:space-between; align-items:baseline;">
           <span style="font-weight:700; font-size:14px;">Total</span>
@@ -815,9 +820,7 @@ cart: () => {
 /* ---- 8. ORDER ON WHATSAPP ---- */
 whatsapp: () => {
   const items = state.cart.map(ci => ({...ci, item: findItem(ci.itemId)})).filter(x=>x.item);
-  const subtotal = cartSubtotal();
-  const tax = subtotal*0.10;
-  const total = subtotal + tax;
+  const {subtotal, tax, total} = calcTotals();
   return `
     <div class="container-pad" style="text-align:center;">
       <button class="btn btn-ghost" style="float:left; padding:6px;" onclick="goScreen('cart')">← Back</button>
@@ -1006,14 +1009,12 @@ function goToWhatsAppScreen(){
 
 function sendWhatsAppOrder(){
   const items = state.cart.map(ci => ({...ci, item: findItem(ci.itemId)})).filter(x=>x.item);
-  const subtotal = cartSubtotal();
-  const tax = subtotal*0.10;
-  const total = subtotal + tax;
+  const {subtotal, tax, total} = calcTotals();
   let msg = `Hello The Spice Garden,\n\nI would like to place an order.\n\nTable Number: ${state.table || '-'}\n\nOrder:\n`;
   items.forEach((ci,idx)=>{
     msg += `${idx+1}. ${ci.item.name} ×${ci.qty} — ${fmt(ci.item.price*ci.qty)}\n`;
   });
-  msg += `\nTotal: ${fmt(total)}\n\nThank you.`;
+  msg += `\nSubtotal: ${fmt(subtotal)}\nGST (${GST_PERCENT}%): ${fmt(tax)}\nTotal: ${fmt(total)}\n\nThank you.`;
   const url = `https://wa.me/${RESTAURANT_WHATSAPP}?text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank');
 
