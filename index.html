@@ -340,7 +340,8 @@ function parseMenuRows(rows){
     const name = (row.name || row.Name || '').trim();
     if(!categoryName || !name) return; // skip incomplete rows
     const desc = (row.description || row.Description || '').trim();
-    const price = parseFloat(row.price || row.Price || '0') || 0;
+    const priceRaw = (row.price || row.Price || '0').toString();
+    const price = parseFloat(priceRaw.replace(/[^0-9.]/g, '')) || 0;
     const vegRaw = (row.veg || row.Veg || '').trim().toLowerCase();
     const veg = !(vegRaw.includes('non'));
     const icon = (row.icon || row.Icon || '').trim() || defaultIconFor(categoryName);
