@@ -250,6 +250,29 @@
 /* ---------------- DATA ---------------- */
 const RESTAURANT_WHATSAPP = "916206627813"; // configurable restaurant WhatsApp number (country code + number, no + or spaces)
 const GST_PERCENT = 5; // configurable GST rate for this restaurant — change to 5, 8, 10, 18 etc. as applicable
+const UPI_ID = "h.raashid49@axl"; // your real UPI ID (e.g. yourname@okhdfcbank, yourname@paytm, etc.)
+const UPI_PAYEE_NAME = "The Spice Garden"; // shown to the customer in their UPI app
+
+/* ---- ORDER LOG (Google Sheet via Apps Script) ----
+   Leave ORDER_LOG_SCRIPT_URL empty ("") to skip logging — everything else works fine without it.
+   See setup instructions for how to deploy the Apps Script and get this URL. */
+const ORDER_LOG_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyrlXo9hvX5PnCuS9UVFzwX1tIiZntiEqP2yjxn0lwiEQtkEzdPvfpO8-EREx_aF8K4/exec";
+
+function generateOrderId(){
+  return '#' + Date.now().toString(36).toUpperCase().slice(-5);
+}
+
+function logOrderToSheet(payload){
+  if(!ORDER_LOG_SCRIPT_URL) return;
+  try{
+    fetch(ORDER_LOG_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {'Content-Type':'text/plain'},
+      body: JSON.stringify(payload)
+    }).catch(()=>{});
+  }catch(e){}
+}
 
 /* ---- LIVE MENU FROM GOOGLE SHEETS ----
    1. Make a copy of the menu sheet template (see setup instructions).
@@ -558,7 +581,7 @@ function renderTopHeader(){
 
 function renderBottomNav(){
   const el = document.getElementById('bottomnav');
-  const hide = ['qr','item'];
+  const hide = ['qr','item','payment','bill'];
   if(hide.includes(state.screen)){ el.style.display='none'; return; }
   el.style.display='flex';
   const items = [
@@ -808,10 +831,53 @@ cart: () => {
         <span class="display" style="font-weight:800; font-size:16px; color:var(--green-800);">${state.table || '—'}</span>
       </div>
 
-      <button class="btn btn-wa btn-block" style="margin-top:18px;" onclick="goToWhatsAppScreen()">📲 ORDER ON WHATSAPP</button>
+      <button class="btn btn-wa btn-block" style="margin-top:18px;" onclick="goToPaymentScreen()">💳 PROCEED TO PAY</button>
       <div style="display:flex; gap:10px; margin-top:10px;">
         <button class="btn btn-outline" style="flex:1;" onclick="goScreen('categories')">Continue Shopping</button>
         <button class="btn btn-ghost" style="flex:1; color:var(--red);" onclick="clearCart()">Clear Cart</button>
+      </div>
+    </div>
+  `;
+},
+
+/* ---- PAYMENT METHOD ---- */
+payment: () => {
+  const {total} = calcTotals();
+  const upiLink = buildUpiLink(total);
+  return `
+    <div class="container-pad">
+      <button class="btn btn-ghost" style="padding:4px 0 12px;" onclick="goScreen('cart')">← Back</button>
+      <h2 class="display" style="font-size:20px; margin:0 0 4px;">CHOOSE PAYMENT METHOD</h2>
+      <div style="font-size:12.5px; color:var(--brown-soft); margin-bottom:18px;">Amount to pay: <b style="color:var(--green-800);">${fmt(total)}</b></div>
+
+      <div class="card" style="padding:16px; margin-bottom:14px; ${state.paymentMethod==='upi' ? 'border:2px solid var(--gold);' : ''}">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:${state.paymentMethod==='upi' ? '14px':'0'};">
+          <div class="icon-badge" style="font-size:22px;">📲</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:14px;">Pay via UPI</div>
+            <div style="font-size:11.5px; color:var(--brown-soft);">PhonePe, Google Pay, Paytm — instantly</div>
+          </div>
+          <button class="btn btn-outline" style="padding:8px 16px; font-size:12px;" onclick="selectPaymentMethod('upi')">${state.paymentMethod==='upi' ? 'Selected ✓' : 'Select'}</button>
+        </div>
+        ${state.paymentMethod==='upi' ? `
+          <a href="${upiLink}" class="btn btn-gold btn-block" style="text-decoration:none;">Pay ${fmt(total)} via UPI App →</a>
+          <div style="font-size:11px; color:var(--brown-soft); text-align:center; margin:10px 0;">Opened your UPI app? Confirm once payment is done.</div>
+          <button class="btn btn-primary btn-block" onclick="confirmPaymentDone('upi')">✅ I've Completed the Payment</button>
+        ` : ''}
+      </div>
+
+      <div class="card" style="padding:16px; ${state.paymentMethod==='cash' ? 'border:2px solid var(--gold);' : ''}">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:${state.paymentMethod==='cash' ? '14px':'0'};">
+          <div class="icon-badge" style="font-size:22px;">💵</div>
+          <div style="flex:1;">
+            <div style="font-weight:700; font-size:14px;">Cash at Counter</div>
+            <div style="font-size:11.5px; color:var(--brown-soft);">Pay in cash when your order arrives</div>
+          </div>
+          <button class="btn btn-outline" style="padding:8px 16px; font-size:12px;" onclick="selectPaymentMethod('cash')">${state.paymentMethod==='cash' ? 'Selected ✓' : 'Select'}</button>
+        </div>
+        ${state.paymentMethod==='cash' ? `
+          <button class="btn btn-primary btn-block" onclick="confirmPaymentDone('cash')">CONTINUE WITH CASH ON DELIVERY</button>
+        ` : ''}
       </div>
     </div>
   `;
@@ -866,7 +932,8 @@ confirm: () => {
         <span style="color:#fff; font-size:42px;">✓</span>
       </div>
       <h2 class="display" style="font-size:22px; margin:0 0 6px;">ORDER CONFIRMED</h2>
-      <div style="font-size:13px; color:var(--brown-soft); margin-bottom:22px;">Your order has been sent successfully.</div>
+      <div style="font-size:13px; color:var(--brown-soft); margin-bottom:6px;">Your order has been sent successfully.</div>
+      <div class="display" style="font-size:15px; font-weight:800; color:var(--gold-dark); margin-bottom:22px;">Order ${state.lastOrderId || ''}</div>
 
       <div class="card" style="padding:18px; text-align:left;">
         <div class="eyebrow" style="margin-bottom:12px;">Order Details</div>
@@ -878,14 +945,74 @@ confirm: () => {
           <span style="color:var(--brown-soft);">Order Time</span>
           <span style="font-weight:800;">${time}</span>
         </div>
+        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:10px;">
+          <span style="color:var(--brown-soft);">Payment Method</span>
+          <span style="font-weight:800;">${state.lastOrderPayment || '—'}</span>
+        </div>
         <div style="display:flex; justify-content:space-between; font-size:13px;">
           <span style="color:var(--brown-soft);">Order Total</span>
           <span class="display" style="font-weight:800; color:var(--green-800); font-size:17px;">${fmt(total)}</span>
         </div>
       </div>
 
-      <div style="font-size:12.5px; color:var(--brown-soft); margin:20px 0 22px;">We will notify our staff. Sit back and enjoy your meal!</div>
+      <div style="font-size:12.5px; color:var(--brown-soft); margin:20px 0 16px;">We will notify our staff. Sit back and enjoy your meal!</div>
+      <button class="btn btn-outline btn-block" style="margin-bottom:10px;" onclick="goScreen('bill')">🧾 View / Print Bill</button>
       <button class="btn btn-primary btn-block" onclick="backToMenuFromConfirm()">BACK TO MENU</button>
+    </div>
+  `;
+},
+
+/* ---- PRINTABLE BILL / RECEIPT ---- */
+bill: () => {
+  const items = state.lastOrderItems || [];
+  const subtotal = state.lastOrderSubtotal || 0;
+  const tax = state.lastOrderTax || 0;
+  const total = state.lastOrderTotal || 0;
+  return `
+    <div id="print-card">
+      <div class="container-pad" style="max-width:360px; margin:0 auto;">
+        <button class="btn btn-ghost" style="padding:4px 0 10px;" onclick="goScreen('confirm')">← Back</button>
+        <div style="text-align:center; border-bottom:1.5px dashed var(--cream-line); padding-bottom:14px; margin-bottom:14px;">
+          <div class="display" style="font-size:19px; font-weight:800;">THE SPICE GARDEN</div>
+          <div style="font-size:10px; letter-spacing:2px; color:var(--gold-dark); text-transform:uppercase; margin-top:2px;">Order Receipt</div>
+          <div class="display" style="font-size:14px; font-weight:800; color:var(--green-800); margin-top:6px;">${state.lastOrderId || ''}</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+          <span style="color:var(--brown-soft);">Table</span><span style="font-weight:700;">${state.lastOrderTable || state.table || '—'}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+          <span style="color:var(--brown-soft);">Date & Time</span><span style="font-weight:700;">${state.lastOrderTime || ''}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:14px;">
+          <span style="color:var(--brown-soft);">Payment Method</span><span style="font-weight:700;">${state.lastOrderPayment || '—'}</span>
+        </div>
+
+        <div style="border-top:1.5px dashed var(--cream-line); border-bottom:1.5px dashed var(--cream-line); padding:10px 0; margin-bottom:12px;">
+          ${items.map(it => `
+            <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:6px;">
+              <span>${it.name} ×${it.qty}</span>
+              <span style="font-weight:700;">${fmt(it.price*it.qty)}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px;">
+          <span style="color:var(--brown-soft);">Subtotal</span><span>${fmt(subtotal)}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:10px;">
+          <span style="color:var(--brown-soft);">GST (${GST_PERCENT}%)</span><span>${fmt(tax)}</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:baseline; border-top:1.5px dashed var(--cream-line); padding-top:10px;">
+          <span style="font-weight:700; font-size:14px;">Total</span>
+          <span class="display" style="font-weight:800; font-size:19px; color:var(--green-800);">${fmt(total)}</span>
+        </div>
+
+        <div style="text-align:center; font-size:11px; color:var(--brown-soft); margin-top:20px; font-style:italic;">Thank you for dining with us!</div>
+      </div>
+    </div>
+    <div class="container-pad" style="max-width:360px; margin:0 auto;">
+      <button class="btn btn-primary btn-block" onclick="window.print()">🖶 Print / Save Bill</button>
     </div>
   `;
 },
@@ -1002,6 +1129,27 @@ function confirmTableNumber(){
   goScreen('categories');
 }
 
+function goToPaymentScreen(){
+  if(!state.table){ goScreen('table'); return; }
+  goScreen('payment');
+}
+
+function buildUpiLink(amount){
+  const note = `Table ${state.table || ''} Order - The Spice Garden`;
+  return `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(UPI_PAYEE_NAME)}&am=${amount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
+}
+
+function selectPaymentMethod(method){
+  state.paymentMethod = method;
+  render();
+}
+
+function confirmPaymentDone(method){
+  state.paymentMethod = method;
+  state.paymentConfirmedAt = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  goScreen('whatsapp');
+}
+
 function goToWhatsAppScreen(){
   if(!state.table){ goScreen('table'); return; }
   goScreen('whatsapp');
@@ -1010,21 +1158,41 @@ function goToWhatsAppScreen(){
 function sendWhatsAppOrder(){
   const items = state.cart.map(ci => ({...ci, item: findItem(ci.itemId)})).filter(x=>x.item);
   const {subtotal, tax, total} = calcTotals();
-  let msg = `Hello The Spice Garden,\n\nI would like to place an order.\n\nTable Number: ${state.table || '-'}\n\nOrder:\n`;
+  const paymentLabel = state.paymentMethod === 'upi' ? 'Paid via UPI' : 'Cash on Delivery';
+  const orderId = generateOrderId();
+  const orderTime = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+
+  let msg = `Hello The Spice Garden,\n\nI would like to place an order.\n\nOrder ID: ${orderId}\nTable Number: ${state.table || '-'}\n\nOrder:\n`;
   items.forEach((ci,idx)=>{
     msg += `${idx+1}. ${ci.item.name} ×${ci.qty} — ${fmt(ci.item.price*ci.qty)}\n`;
   });
-  msg += `\nSubtotal: ${fmt(subtotal)}\nGST (${GST_PERCENT}%): ${fmt(tax)}\nTotal: ${fmt(total)}\n\nThank you.`;
+  msg += `\nSubtotal: ${fmt(subtotal)}\nGST (${GST_PERCENT}%): ${fmt(tax)}\nTotal: ${fmt(total)}\nPayment: ${paymentLabel}\n\nThank you.`;
   const url = `https://wa.me/${RESTAURANT_WHATSAPP}?text=${encodeURIComponent(msg)}`;
   window.open(url, '_blank');
 
+  logOrderToSheet({
+    orderId,
+    table: state.table || '-',
+    itemsSummary: items.map(ci => `${ci.item.name} x${ci.qty}`).join(', '),
+    subtotal, tax, total,
+    paymentMethod: paymentLabel,
+    timestamp: orderTime,
+  });
+
+  state.lastOrderId = orderId;
+  state.lastOrderItems = items.map(ci => ({name:ci.item.name, qty:ci.qty, price:ci.item.price}));
+  state.lastOrderSubtotal = subtotal;
+  state.lastOrderTax = tax;
   state.lastOrderTotal = total;
-  state.lastOrderTime = new Date().toLocaleString('en-IN', {day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'});
+  state.lastOrderPayment = paymentLabel;
+  state.lastOrderTable = state.table;
+  state.lastOrderTime = orderTime;
   goScreen('confirm');
 }
 
 function backToMenuFromConfirm(){
   state.cart = [];
+  state.paymentMethod = null;
   persist();
   state.history = [];
   goScreen('welcome', false);
